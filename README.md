@@ -31,13 +31,11 @@
 
 ## 界面预览
 
-下面是主题的设计预览图，用于展示配色、状态边框和阵营徽章；宿主完整界面可能随 DSH 版本略有差异。
+下面两张是启用主题后的真实 DSH 截图：第一张是新对话首页，第二张是启动页。
 
-![十二套配色与设置面板](assets/screenshot-settings.png)
+![新对话首页：无名小卒，还是名扬天下？](assets/screenshot-new-chat.png)
 
-![输入区五态边框](assets/screenshot-composer.png)
-
-![十二个阵营徽章](assets/screenshot-factions.png)
+![启动页：正在入侵本地节点](assets/screenshot-startup.png)
 
 ## 使用与关闭
 
