@@ -1,0 +1,65 @@
+{
+  "name": "dsh-night-city-theme",
+  "version": "0.1.0",
+  "description": "A cyberpunk terminal theme for DSH with twelve faction palettes, a breach-style startup, live session status, faction badge and slogans, and a palette-cycle shortcut.",
+  "type": "module",
+  "scripts": {
+    "test": "node test/theme-lifecycle.cjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "icon.svg",
+    "screenshots.json",
+    "assets/*.png",
+    "locale/*.json",
+    "font-licenses/*.txt",
+    "test"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-session-status",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "license": "MIT",
+  "author": "nite-swim",
+  "homepage": "https://github.com/nite-swim/dsh-night-city-theme#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nite-swim/dsh-night-city-theme.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nite-swim/dsh-night-city-theme/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "theme",
+    "cyberpunk",
+    "night-city",
+    "ui"
+  ]
+}
