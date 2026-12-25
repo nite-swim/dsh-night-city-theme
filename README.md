@@ -31,11 +31,13 @@
 
 ## 界面预览
 
-下面两张是启用主题后的真实 DSH 截图：第一张是新对话首页，第二张是启动页。
+前两张是启用主题后的真实 DSH 截图：新对话首页和启动页；第三张是按同样风格生成的主题列表预览，展示十二套配色。
 
 ![新对话首页：无名小卒，还是名扬天下？](assets/screenshot-new-chat.png)
 
 ![启动页：正在入侵本地节点](assets/screenshot-startup.png)
+
+![主题列表：十二套配色与设置面板](assets/screenshot-theme-list.png)
 
 ## 使用与关闭
 
