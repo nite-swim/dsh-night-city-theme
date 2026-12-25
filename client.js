@@ -11,6 +11,10 @@ window.__ModuleLoader__.load({
     const NAMESPACE = 'night-city-theme';
     const STORAGE_KEY = 'dsh.night-city-theme.enabled';
     const PALETTE_STORAGE_KEY = 'dsh.night-city-theme.palette';
+    const GLITCH_INTERVAL_STORAGE_KEY = 'dsh.night-city-theme.glitch-interval';
+    const DEFAULT_GLITCH_INTERVAL = 20;
+    const GLITCH_MODE = 'horizontal';
+    const GLITCH_PULSE_MS = 420;
     const DEFAULT_PALETTE = 'hazard';
     const BUILT_IN_PREFERENCES = ['light', 'dark', 'system'];
     const PALETTE_ORDER = ['hazard', 'streetkid', 'trauma', 'arasaka', 'militech', 'kangtao', 'corpo', 'nomad', 'afterlife', 'lizzies', 'netwatch', 'ncpd'];
@@ -1536,6 +1540,11 @@ window.__ModuleLoader__.load({
         'settings.description': 'A cyberpunk terminal skin with a breach-style startup sequence and a live status band at the top of the conversation. The copy is decorative, not a real security status. While enabled, Night City owns the appearance; turn this switch off before using the built-in appearance cards.',
         'palette.title': 'Color preset',
         'palette.description': 'Switch the full terminal preset — base, cards, borders, accent, information and warning colors. Trauma Team uses the bright branch.',
+        'glitch.title': 'Signal instability',
+        'glitch.interval': 'Glitch interval',
+        'glitch.unit': 'sec',
+        'glitch.intervalHint': '5–300 seconds; 0 turns it off',
+        'glitch.preview': 'Preview once',
         'palette.shortcut.cycle': 'Night City theme: switch to the next color preset',
         'palette.hazard': 'Night City · Hazard',
         'palette.streetkid': 'Streetkid · Street Graffiti',
@@ -1580,6 +1589,11 @@ window.__ModuleLoader__.load({
         'settings.description': '赛博朋克终端皮肤：入侵式启动提示 + 会话顶部状态条。终端文案仅作氛围装饰，不代表真实安全状态。开启期间由夜之城接管外观；先关闭此开关，再切换内置外观。',
         'palette.title': '配色方案',
         'palette.description': '切换整套终端底色、卡片、边框、主强调、信息与警告色；创伤小组使用 bright 浅色分支。',
+        'glitch.title': '信号不稳',
+        'glitch.interval': '间隔',
+        'glitch.unit': '秒',
+        'glitch.intervalHint': '5–300 秒，填 0 关闭',
+        'glitch.preview': '试一次',
         'palette.shortcut.cycle': '夜之城主题：切换到下一套配色',
         'palette.hazard': '夜之城 · 警戒信号',
         'palette.streetkid': '街头小子 · 街区涂鸦',
@@ -2097,6 +2111,66 @@ body[data-night-city-theme]:has([data-sidebar-right-open]) .nc-atmosphere::befor
 .nc-atmosphere__corner--bl { bottom: 10px; left: 10px; border-bottom-width: 1px; border-left-width: 1px; }
 .nc-atmosphere__corner--br { bottom: 10px; right: 10px; border-bottom-width: 1px; border-right-width: 1px; }
 
+/* Signal instability: short, low-frequency full-window tears. The scheduler
+   toggles data-night-city-glitch-pulse; all motion remains CSS-only. */
+.nc-glitch {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+body[data-night-city-theme][data-night-city-glitch-pulse] .nc-glitch { visibility: visible; }
+.nc-glitch__filters { position: absolute; width: 0; height: 0; overflow: hidden; }
+.nc-glitch__tears { position: absolute; inset: 0; }
+.nc-glitch__tear {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--nc-yellow-rgb), 0.12) 18%, rgba(var(--nc-cyan-rgb), 0.17) 54%, transparent 100%);
+  -webkit-backdrop-filter: blur(0.2px) brightness(1.35) contrast(1.12) saturate(1.5);
+  backdrop-filter: blur(0.2px) brightness(1.35) contrast(1.12) saturate(1.5);
+  box-shadow: 0 -1px 0 rgba(var(--nc-cyan-rgb), 0.6), 0 1px 0 rgba(var(--nc-yellow-rgb), 0.5);
+  will-change: transform, opacity;
+}
+.nc-glitch__tear:nth-child(1) { top: 12%; height: 4.2%; --nc-tear-x: -16px; }
+.nc-glitch__tear:nth-child(2) { top: 27%; height: 1.4%; --nc-tear-x: 13px; }
+.nc-glitch__tear:nth-child(3) { top: 43%; height: 6.8%; --nc-tear-x: -20px; }
+.nc-glitch__tear:nth-child(4) { top: 65%; height: 2.2%; --nc-tear-x: 18px; }
+.nc-glitch__tear:nth-child(5) { top: 82%; height: 1.4%; --nc-tear-x: -11px; }
+body[data-night-city-theme][data-night-city-glitch-pulse] .nc-glitch__tear {
+  animation: nc-glitch-tear 420ms steps(1, end) both;
+}
+body[data-night-city-theme][data-night-city-glitch="horizontal"][data-night-city-glitch-pulse] #root {
+  animation: nc-glitch-root-h 420ms steps(1, end) both;
+}
+body[data-night-city-theme]:has([data-sidebar-right-open]) #root { animation: none !important; filter: none !important; }
+body[data-night-city-theme]:has([data-sidebar-right-open]) .nc-glitch { visibility: hidden !important; }
+@keyframes nc-glitch-tear {
+  0%, 3%, 31%, 42%, 67%, 100% { opacity: 0; transform: translateX(0); }
+  4% { opacity: 1; transform: translateX(var(--nc-tear-x)); }
+  13% { opacity: 0.86; transform: translateX(calc(var(--nc-tear-x) * -0.6)); }
+  22% { opacity: 1; transform: translateX(calc(var(--nc-tear-x) * 0.42)); }
+  43% { opacity: 0.9; transform: translateX(calc(var(--nc-tear-x) * -0.8)); }
+  51% { opacity: 1; transform: translateX(calc(var(--nc-tear-x) * 0.55)); }
+}
+@keyframes nc-glitch-root-h {
+  0%, 3%, 31%, 42%, 67%, 100% { transform: translate3d(0, 0, 0); filter: none; }
+  4% { transform: translate3d(-4px, 0, 0); filter: url(#nc-glitch-warp-h) saturate(1.22) contrast(1.04); }
+  13% { transform: translate3d(3px, 0, 0); filter: url(#nc-glitch-warp-h) saturate(1.1); }
+  22% { transform: translate3d(-2px, 0, 0); filter: url(#nc-glitch-warp-h) saturate(1.18); }
+  43% { transform: translate3d(4px, 0, 0); filter: url(#nc-glitch-warp-h) saturate(1.26) contrast(1.06); }
+  51% { transform: translate3d(-2px, 0, 0); filter: url(#nc-glitch-warp-h) saturate(1.15); }
+}
+body[data-night-city-theme][data-night-city-palette="trauma"] .nc-glitch__tear {
+  -webkit-backdrop-filter: brightness(1.12) contrast(1.06) saturate(1.15);
+  backdrop-filter: brightness(1.12) contrast(1.06) saturate(1.15);
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--nc-yellow-rgb), 0.08) 18%, rgba(var(--nc-cyan-rgb), 0.09) 54%, transparent 100%);
+  box-shadow: 0 -1px 0 rgba(var(--nc-yellow-rgb), 0.4), 0 1px 0 rgba(var(--nc-cyan-rgb), 0.34);
+}
+
 /* Startup breach sequence. It is a skippable narrative layer, never a gate. */
 .nc-boot {
   position: fixed;
@@ -2139,51 +2213,46 @@ body[data-night-city-theme]:has([data-sidebar-right-open]) .nc-atmosphere::befor
     var(--nc-boot-bg);
 }
 .nc-boot__panel {
-  --nc-cut-tr: clamp(34px, 8vw, 52px);
-  --nc-cut-bl: clamp(24px, 5.5vw, 34px);
+  --nc-cut-tr: clamp(42px, 9vw, 64px);
+  --nc-cut-bl: clamp(30px, 6.5vw, 42px);
   position: relative;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
-  width: min(620px, 92vw);
-  padding: 22px clamp(34px, 7vw, 42px) 18px 26px;
+  width: min(780px, 92vw);
+  min-height: min(530px, 74vh);
+  padding: 28px clamp(42px, 8vw, 52px) 24px 32px;
   border: 1px solid rgba(var(--nc-cyan-rgb), 0.36);
   background: var(--nc-boot-panel-bg);
   clip-path: polygon(0 0, calc(100% - var(--nc-cut-tr)) 0, 100% var(--nc-cut-tr), 100% 100%, var(--nc-cut-bl) 100%, 0 calc(100% - var(--nc-cut-bl)));
   box-shadow: 0 0 70px rgba(var(--nc-cyan-rgb), 0.10);
-}
-.nc-boot__panel--success {
-  display: flex;
-  flex-direction: column;
-  min-height: min(430px, 72vh);
-}
-.nc-boot__panel--success .nc-boot__footer {
-  margin-top: auto;
 }
 .nc-boot__panel::before {
   content: "";
   position: absolute;
   top: -1px;
   left: -1px;
-  width: 92px;
-  height: 3px;
+  width: 112px;
+  height: 4px;
   background: var(--nc-yellow);
 }
 .nc-boot__meta {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: 12px;
+  padding-bottom: 15px;
   border-bottom: 1px solid rgba(78, 131, 156, 0.24);
   color: rgba(155, 184, 203, 0.78);
-  font: 500 10px/1.4 var(--nc-mono);
+  font: 500 12px/1.4 var(--nc-mono);
   letter-spacing: 0.1em;
 }
 .nc-boot__kicker {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 28px;
+  gap: 12px;
+  margin-top: 34px;
   color: var(--nc-yellow);
-  font: 600 12px/1.4 var(--nc-mono);
+  font: 600 15px/1.4 var(--nc-mono);
   letter-spacing: 0.16em;
   opacity: 0;
   animation: nc-rise 350ms ease-out 150ms forwards;
@@ -2191,42 +2260,42 @@ body[data-night-city-theme]:has([data-sidebar-right-open]) .nc-atmosphere::befor
 .nc-boot__kicker::before {
   content: "";
   flex: none;
-  width: 18px;
-  height: 1px;
+  width: 22px;
+  height: 2px;
   background: var(--nc-yellow);
 }
 .nc-boot__title {
-  margin-top: 10px;
+  margin-top: 12px;
   color: #eef8ff;
-  font: 400 clamp(25px, 4.2vw, 38px)/1.25 var(--nc-cyber-cn);
+  font: 400 clamp(32px, 5vw, 48px)/1.25 var(--nc-cyber-cn);
   letter-spacing: 0.03em;
   opacity: 0;
   animation: nc-rise 450ms ease-out 350ms forwards;
 }
 .nc-boot__cursor {
   display: inline-block;
-  margin-left: 6px;
+  margin-left: 8px;
   color: var(--nc-yellow);
   animation: nc-blink 800ms steps(1) infinite;
 }
 .nc-boot__lines {
   display: grid;
-  gap: 8px;
-  margin-top: 24px;
+  gap: 10px;
+  margin-top: 30px;
   color: #a9bed0;
-  font: 500 12px/1.5 var(--nc-mono);
+  font: 500 15px/1.5 var(--nc-mono);
   letter-spacing: 0.08em;
 }
 .nc-boot__line {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: baseline;
-  gap: 8px;
+  gap: 10px;
   opacity: 0;
   animation: nc-rise 300ms ease-out forwards;
 }
 .nc-boot__dots {
-  min-width: 16px;
+  min-width: 20px;
   border-bottom: 1px dotted rgba(140, 178, 201, 0.35);
   transform: translateY(-3px);
 }
@@ -2235,7 +2304,7 @@ body[data-night-city-theme]:has([data-sidebar-right-open]) .nc-atmosphere::befor
   font-weight: 600;
 }
 .nc-boot__progress {
-  margin-top: 22px;
+  margin-top: 28px;
   opacity: 0;
   animation: nc-rise 300ms ease-out 350ms forwards;
 }
@@ -2244,9 +2313,9 @@ body[data-night-city-theme]:has([data-sidebar-right-open]) .nc-atmosphere::befor
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 7px;
+  margin-bottom: 9px;
   color: rgba(155, 184, 203, 0.78);
-  font: 500 10px/1.4 var(--nc-mono);
+  font: 500 12px/1.4 var(--nc-mono);
   letter-spacing: 0.12em;
 }
 .nc-boot__progress-value {
@@ -2257,7 +2326,7 @@ body[data-night-city-theme]:has([data-sidebar-right-open]) .nc-atmosphere::befor
 }
 .nc-boot__progress-track {
   position: relative;
-  height: 8px;
+  height: 10px;
   overflow: hidden;
   border: 1px solid rgba(var(--nc-cyan-rgb), 0.32);
   background: rgba(1, 8, 14, 0.62);
@@ -2266,7 +2335,7 @@ body[data-night-city-theme]:has([data-sidebar-right-open]) .nc-atmosphere::befor
   content: "";
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 11px, rgba(2, 10, 16, 0.65) 11px 13px);
+  background: repeating-linear-gradient(90deg, transparent 0 14px, rgba(2, 10, 16, 0.65) 14px 16px);
   pointer-events: none;
 }
 .nc-boot__progress-fill {
@@ -2277,10 +2346,10 @@ body[data-night-city-theme]:has([data-sidebar-right-open]) .nc-atmosphere::befor
 .nc-boot__success-kicker {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 28px;
+  gap: 12px;
+  margin-top: 34px;
   color: var(--nc-cyan);
-  font: 600 12px/1.4 var(--nc-mono);
+  font: 600 15px/1.4 var(--nc-mono);
   letter-spacing: 0.16em;
   opacity: 0;
   animation: nc-rise 300ms ease-out 60ms forwards;
@@ -2288,39 +2357,39 @@ body[data-night-city-theme]:has([data-sidebar-right-open]) .nc-atmosphere::befor
 .nc-boot__success-kicker::before {
   content: "";
   flex: none;
-  width: 18px;
-  height: 1px;
+  width: 22px;
+  height: 2px;
   background: var(--nc-cyan);
 }
 .nc-boot__success-title {
-  margin-top: 12px;
+  margin-top: 14px;
   color: var(--nc-yellow);
-  font: 400 clamp(44px, 7vw, 70px)/1.1 var(--nc-cyber-cn);
+  font: 400 clamp(54px, 8.8vw, 88px)/1.1 var(--nc-cyber-cn);
   letter-spacing: 0.06em;
   text-shadow: 0 0 28px rgba(var(--nc-yellow-rgb), 0.24);
   opacity: 0;
   animation: nc-rise 420ms ease-out 110ms forwards;
 }
 .nc-boot__granted {
-  margin-top: 16px;
+  margin-top: 20px;
   color: var(--nc-cyan);
-  font: 600 clamp(18px, 3vw, 25px)/1.25 var(--nc-mono);
+  font: 600 clamp(22px, 3.8vw, 32px)/1.25 var(--nc-mono);
   letter-spacing: 0.12em;
   text-shadow: 0 0 16px rgba(var(--nc-cyan-rgb), 0.24);
   opacity: 0;
   animation: nc-rise 350ms ease-out 250ms forwards;
 }
 .nc-boot__success-welcome {
-  margin-top: 8px;
+  margin-top: 10px;
   color: #9bb0c3;
-  font: 500 12px/1.5 var(--nc-mono);
+  font: 500 15px/1.5 var(--nc-mono);
   letter-spacing: 0.1em;
   opacity: 0;
   animation: nc-rise 300ms ease-out 310ms forwards;
 }
 .nc-boot__success-rule {
   height: 1px;
-  margin-top: 26px;
+  margin-top: 32px;
   background: linear-gradient(90deg, rgba(var(--nc-cyan-rgb), 0.5), rgba(var(--nc-cyan-rgb), 0.08));
   opacity: 0;
   animation: nc-rise 300ms ease-out 360ms forwards;
@@ -2329,22 +2398,22 @@ body[data-night-city-theme]:has([data-sidebar-right-open]) .nc-atmosphere::befor
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-top: 14px;
+  gap: 20px;
+  margin-top: auto;
   color: rgba(126, 151, 172, 0.72);
-  font: 500 9px/1.5 var(--nc-mono);
+  font: 500 11px/1.5 var(--nc-mono);
   letter-spacing: 0.08em;
 }
 .nc-boot__skip {
   flex: none;
   appearance: none;
-  min-height: 30px;
-  padding: 8px 12px;
+  min-height: 38px;
+  padding: 10px 15px;
   border: 1px solid rgba(var(--nc-cyan-rgb), 0.35);
   border-radius: 0;
   background: rgba(var(--nc-cyan-rgb), 0.06);
   color: #c7f8fb;
-  font: 500 11px/1 var(--nc-mono);
+  font: 500 13px/1 var(--nc-mono);
   letter-spacing: 0.12em;
   cursor: pointer;
 }
@@ -2477,6 +2546,81 @@ body[data-night-city-theme]:has([data-sidebar-right-open]) .nc-atmosphere::befor
 .nc-palette-option input:focus-visible + .nc-palette-option__dot {
   outline: 2px solid var(--nc-cyan);
   outline-offset: 2px;
+}
+/* Signal-instability controls, kept inside the same settings card. */
+.nc-glitch-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+}
+.nc-glitch-picker__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.nc-glitch-picker__label {
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+}
+.nc-glitch-picker__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nc-glitch-picker__row > .nc-glitch-picker__label { flex: none; }
+.nc-glitch-preview {
+  appearance: none;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  cursor: pointer;
+}
+.nc-glitch-preview:hover,
+.nc-glitch-preview:focus-visible {
+  border-color: var(--dsw-alias-border-l4);
+  color: var(--dsw-alias-label-primary);
+  outline: none;
+}
+.nc-glitch-preview:focus-visible { outline: 2px solid var(--nc-cyan); outline-offset: 1px; }
+.nc-glitch-interval {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+.nc-glitch-interval input {
+  box-sizing: border-box;
+  width: 64px;
+  padding: 3px 6px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 2px;
+  background: rgba(5, 12, 20, 0.34);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.nc-glitch-interval input:focus-visible { outline: 2px solid var(--nc-cyan); outline-offset: 1px; }
+.nc-glitch-picker__hint {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 16px;
 }
 .nc-switch {
   box-sizing: border-box;
@@ -3722,6 +3866,8 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
   body[data-night-city-theme] [data-composer-card] > div:last-child button { transition: none; }
   body[data-night-city-theme] [data-shortcut-modal="settings"] > nav button { transition: none; }
   .nc-palette-option { transition: none; }
+  body[data-night-city-theme] #root { animation: none !important; filter: none !important; }
+  .nc-glitch { display: none !important; }
 }
 `;
 
@@ -3820,6 +3966,31 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
         window.localStorage.setItem(PALETTE_STORAGE_KEY, palette);
       } catch {
         // The selected palette still applies for this page when storage is unavailable.
+      }
+    }
+
+    function parseGlitchInterval(value) {
+      if (typeof value !== 'string' && typeof value !== 'number') return null;
+      const text = String(value).trim();
+      if (!/^\d{1,3}$/.test(text)) return null;
+      const seconds = Number(text);
+      return seconds === 0 || (seconds >= 5 && seconds <= 300) ? seconds : null;
+    }
+
+    function readGlitchInterval() {
+      try {
+        const parsed = parseGlitchInterval(window.localStorage.getItem(GLITCH_INTERVAL_STORAGE_KEY));
+        return parsed === null ? DEFAULT_GLITCH_INTERVAL : parsed;
+      } catch {
+        return DEFAULT_GLITCH_INTERVAL;
+      }
+    }
+
+    function writeGlitchInterval(seconds) {
+      try {
+        window.localStorage.setItem(GLITCH_INTERVAL_STORAGE_KEY, String(seconds));
+      } catch {
+        // The selected interval still applies for this page when storage is unavailable.
       }
     }
 
@@ -3968,6 +4139,26 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
         h('span', { className: 'nc-atmosphere__corner nc-atmosphere__corner--br' }));
     }
 
+    function SignalGlitch(props) {
+      const active = props.useTheme((snapshot) => isNightCityThemeId(snapshot.active.id));
+      if (!active) return null;
+      const warp = (id, seed, scale) => h('filter', {
+        id, x: '-4%', y: '-4%', width: '108%', height: '108%', colorInterpolationFilters: 'sRGB',
+      },
+      h('feTurbulence', {
+        type: 'fractalNoise', baseFrequency: '0.003 0.08', numOctaves: 1, seed, result: 'noise',
+      }),
+      h('feDisplacementMap', {
+        in: 'SourceGraphic', in2: 'noise', scale, xChannelSelector: 'R', yChannelSelector: 'G',
+      }));
+      return h('div', { className: 'nc-glitch', 'aria-hidden': 'true' },
+        h('svg', { className: 'nc-glitch__filters', width: 0, height: 0, focusable: 'false', 'aria-hidden': 'true' },
+          h('defs', null,
+            warp('nc-glitch-warp-h', 7, 18))),
+        h('div', { className: 'nc-glitch__tears' },
+          [0, 1, 2, 3, 4].map((index) => h('span', { key: index, className: 'nc-glitch__tear' }))));
+    }
+
     const STATUS_CODE = {
       idle: 'LINK STANDBY',
       ready: 'NEW LINK READY',
@@ -4032,12 +4223,25 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
       const active = props.useTheme((snapshot) => isNightCityThemeId(snapshot.active.id));
       const t = props.t;
       const [paletteId, setPaletteId] = useState(() => props.getPalette());
+      const [glitchIntervalText, setGlitchIntervalText] = useState(() => String(props.getGlitchInterval()));
       const labelId = 'night-city-settings-label';
       const descriptionId = 'night-city-settings-description';
       const paletteLabelId = 'night-city-palette-label';
+      const glitchLabelId = 'night-city-glitch-label';
+      const glitchIntervalId = 'night-city-glitch-interval';
+      const glitchHintId = 'night-city-glitch-hint';
       const selectPalette = (next) => {
         setPaletteId(next);
         props.onPaletteChange(next);
+      };
+      const commitGlitchInterval = () => {
+        const parsed = parseGlitchInterval(glitchIntervalText);
+        if (parsed === null) {
+          setGlitchIntervalText(String(props.getGlitchInterval()));
+          return;
+        }
+        setGlitchIntervalText(String(parsed));
+        props.onGlitchIntervalChange(parsed);
       };
       return h('div', { className: 'nc-settings' },
         h('div', { className: 'nc-settings__copy' },
@@ -4045,30 +4249,62 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
             h('span', { className: 'nc-settings__badge', 'aria-hidden': 'true' }, 'NC'),
             h('span', { id: labelId }, t('settings.title'))),
           h('div', { id: descriptionId, className: 'nc-settings__description' }, t('settings.description')),
-          active ? h('div', { className: 'nc-palette-picker' },
-            h('div', { id: paletteLabelId, className: 'nc-palette-picker__label' }, t('palette.title')),
-            h('div', {
-              className: 'nc-palette-picker__choices',
-              role: 'radiogroup',
-              'aria-labelledby': paletteLabelId,
-            },
-            PALETTE_ORDER.map((id) => {
-              const palette = PALETTES[id];
-              return h('label', { key: id, className: 'nc-palette-option' },
-                h('input', {
-                  type: 'radio',
-                  name: 'night-city-palette',
-                  value: id,
-                  checked: paletteId === id,
-                  onChange: () => { selectPalette(id); },
-                }),
-                h('span', {
-                  className: 'nc-palette-option__dot',
-                  'aria-hidden': 'true',
-                  style: { background: `linear-gradient(135deg, ${palette.swatch[0]} 0 52%, ${palette.swatch[1]} 52% 100%)` },
-                }),
-                h('span', { className: 'nc-palette-option__name' }, t('palette.' + id)));
-            }))) : null),
+          active ? h(React.Fragment, null,
+            h('div', { className: 'nc-palette-picker' },
+              h('div', { id: paletteLabelId, className: 'nc-palette-picker__label' }, t('palette.title')),
+              h('div', {
+                className: 'nc-palette-picker__choices',
+                role: 'radiogroup',
+                'aria-labelledby': paletteLabelId,
+              },
+              PALETTE_ORDER.map((id) => {
+                const palette = PALETTES[id];
+                return h('label', { key: id, className: 'nc-palette-option' },
+                  h('input', {
+                    type: 'radio',
+                    name: 'night-city-palette',
+                    value: id,
+                    checked: paletteId === id,
+                    onChange: () => { selectPalette(id); },
+                  }),
+                  h('span', {
+                    className: 'nc-palette-option__dot',
+                    'aria-hidden': 'true',
+                    style: { background: `linear-gradient(135deg, ${palette.swatch[0]} 0 52%, ${palette.swatch[1]} 52% 100%)` },
+                  }),
+                  h('span', { className: 'nc-palette-option__name' }, t('palette.' + id)));
+              }))),
+            h('div', { className: 'nc-glitch-picker', role: 'group', 'aria-labelledby': glitchLabelId },
+              h('div', { className: 'nc-glitch-picker__head' },
+                h('div', { id: glitchLabelId, className: 'nc-glitch-picker__label' }, t('glitch.title')),
+                h('button', {
+                  type: 'button',
+                  className: 'nc-glitch-preview',
+                  onClick: () => { props.onGlitchPreview(); },
+                }, t('glitch.preview'))),
+              h('div', { className: 'nc-glitch-picker__row' },
+                h('label', { className: 'nc-glitch-picker__label', htmlFor: glitchIntervalId }, t('glitch.interval')),
+                h('span', { className: 'nc-glitch-interval' },
+                  h('input', {
+                    id: glitchIntervalId,
+                    type: 'number',
+                    min: 0,
+                    max: 300,
+                    step: 1,
+                    inputMode: 'numeric',
+                    value: glitchIntervalText,
+                    'aria-describedby': glitchHintId,
+                    onChange: (event) => { setGlitchIntervalText(event.target.value); },
+                    onBlur: commitGlitchInterval,
+                    onKeyDown: (event) => {
+                      if (event.key !== 'Enter') return;
+                      event.preventDefault();
+                      if (event.currentTarget && typeof event.currentTarget.blur === 'function') event.currentTarget.blur();
+                      else commitGlitchInterval();
+                    },
+                  }),
+                  h('span', null, t('glitch.unit')))),
+              h('div', { id: glitchHintId, className: 'nc-glitch-picker__hint' }, t('glitch.intervalHint')))) : null),
         h('button', {
           type: 'button',
           role: 'switch',
@@ -4111,6 +4347,9 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
         let toggling = false;
         let paletteOverrideDispose = null;
         let paletteOverrideFor = null;
+        let glitchInterval = readGlitchInterval();
+        let glitchTimer = null;
+        let glitchPulseTimer = null;
 
         const paletteVariables = ['--nc-yellow', '--nc-yellow-rgb', '--nc-yellow-dim', '--nc-yellow-bright', '--nc-yellow-deep', '--nc-cyan', '--nc-cyan-rgb', '--nc-idle', '--nc-green', '--nc-red', '--nc-ink', '--nc-clearance', '--nc-running', '--nc-running-dim'];
         const paletteSurfaceVariables = [...new Set(Object.values(SURFACE_CSS_VARIABLES).flatMap((values) => Object.keys(values)))];
@@ -4143,6 +4382,78 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
           if (!style) return;
           for (const name of paletteVariables) style.removeProperty(name);
           for (const name of paletteSurfaceVariables) style.removeProperty(name);
+        };
+
+        const syncGlitchBody = () => {
+          const active = !disposed
+            && enabled
+            && glitchInterval > 0
+            && isNightCityThemeId(ctx.theme.getTheme().active.id);
+          if (active) {
+            document.body.setAttribute('data-night-city-glitch', GLITCH_MODE);
+          } else {
+            document.body.removeAttribute('data-night-city-glitch');
+            document.body.removeAttribute('data-night-city-glitch-pulse');
+          }
+        };
+
+        const clearGlitchPulse = () => {
+          if (glitchPulseTimer !== null) window.clearTimeout(glitchPulseTimer);
+          glitchPulseTimer = null;
+          document.body.removeAttribute('data-night-city-glitch-pulse');
+        };
+
+        const glitchBlocked = () => {
+          if (document.hidden === true) return true;
+          if (typeof window.matchMedia === 'function'
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+          if (typeof document.querySelector === 'function') {
+            if (document.querySelector('[data-sidebar-right-open]') || document.querySelector('.nc-boot')) return true;
+          }
+          return false;
+        };
+
+        const fireGlitchPulse = () => {
+          glitchTimer = null;
+          if (disposed || !enabled || glitchInterval <= 0) return;
+          if (glitchBlocked() || !isNightCityThemeId(ctx.theme.getTheme().active.id)) {
+            scheduleGlitchPulse();
+            return;
+          }
+          clearGlitchPulse();
+          document.body.setAttribute('data-night-city-glitch-pulse', '1');
+          glitchPulseTimer = window.setTimeout(() => {
+            glitchPulseTimer = null;
+            document.body.removeAttribute('data-night-city-glitch-pulse');
+            scheduleGlitchPulse();
+          }, GLITCH_PULSE_MS);
+        };
+
+        function scheduleGlitchPulse() {
+          if (glitchTimer !== null) window.clearTimeout(glitchTimer);
+          glitchTimer = null;
+          clearGlitchPulse();
+          if (disposed || !enabled || glitchInterval <= 0) return;
+          const jitter = 0.85 + Math.random() * 0.3;
+          glitchTimer = window.setTimeout(fireGlitchPulse, Math.max(1000, Math.round(glitchInterval * 1000 * jitter)));
+        }
+
+        const previewGlitchNow = () => {
+          if (disposed || !enabled || glitchInterval <= 0) return;
+          if (glitchTimer !== null) window.clearTimeout(glitchTimer);
+          glitchTimer = null;
+          clearGlitchPulse();
+          const launch = () => {
+            if (disposed || !enabled || glitchInterval <= 0) return;
+            document.body.setAttribute('data-night-city-glitch-pulse', '1');
+            glitchPulseTimer = window.setTimeout(() => {
+              glitchPulseTimer = null;
+              document.body.removeAttribute('data-night-city-glitch-pulse');
+              scheduleGlitchPulse();
+            }, GLITCH_PULSE_MS);
+          };
+          if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(launch);
+          else launch();
         };
 
         const disposePaletteOverride = () => {
@@ -4179,6 +4490,7 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
             document.body.removeAttribute('data-night-city-palette');
             clearPaletteStyle();
           }
+          syncGlitchBody();
         };
 
         const rememberBase = (snapshot) => {
@@ -4216,6 +4528,7 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
             toggling = false;
           }
           setDocumentMarker(ctx.theme.getTheme());
+          scheduleGlitchPulse();
         };
 
         const setPaletteByUser = (next) => {
@@ -4232,6 +4545,16 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
           if (disposed || !enabled) return;
           const current = PALETTE_ORDER.indexOf(palette);
           setPaletteByUser(PALETTE_ORDER[(current + 1) % PALETTE_ORDER.length]);
+        };
+
+        const setGlitchIntervalByUser = (next) => {
+          if (disposed) return;
+          const seconds = parseGlitchInterval(next);
+          if (seconds === null || glitchInterval === seconds) return;
+          glitchInterval = seconds;
+          writeGlitchInterval(seconds);
+          syncGlitchBody();
+          scheduleGlitchPulse();
         };
 
         ctx.inject(['shortcuts'], (scope) => {
@@ -4260,8 +4583,12 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
           if (enabled) ctx.theme.setTheme(targetThemeId());
           setDocumentMarker(ctx.theme.getTheme());
           applyPaletteOverride();
+          scheduleGlitchPulse();
           return () => {
             disposed = true;
+            if (glitchTimer !== null) window.clearTimeout(glitchTimer);
+            glitchTimer = null;
+            clearGlitchPulse();
             if (typeof stopThemeListener === 'function') stopThemeListener();
             disposePaletteOverride();
             if (isNightCityThemeId(ctx.theme.getTheme().active.id)) ctx.theme.setTheme(lastBasePreference);
@@ -4269,6 +4596,7 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
             if (typeof disposeTraumaTheme === 'function') disposeTraumaTheme();
             document.body.removeAttribute('data-night-city-theme');
             document.body.removeAttribute('data-night-city-palette');
+            document.body.removeAttribute('data-night-city-glitch');
             clearPaletteStyle();
           };
         });
@@ -4278,6 +4606,12 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
           id: 'night-city-atmosphere',
           order: 2,
         }, Atmosphere));
+
+        ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+          name: 'shell.overlay',
+          id: 'night-city-glitch',
+          order: 4,
+        }, SignalGlitch));
 
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay',
@@ -4324,6 +4658,9 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
           onToggle: setEnabledByUser,
           getPalette: () => palette,
           onPaletteChange: setPaletteByUser,
+          getGlitchInterval: () => glitchInterval,
+          onGlitchIntervalChange: setGlitchIntervalByUser,
+          onGlitchPreview: previewGlitchNow,
         })));
       },
     };

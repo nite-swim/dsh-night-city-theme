@@ -165,6 +165,7 @@ const first = createHarness('dark');
 assert.equal(first.activeId, 'night-city', 'installing should activate the custom theme');
 assert.equal(document.body.attrs.has('data-night-city-theme'), true, 'active theme should mark the document body');
 assert.equal(document.body.attrs.get('data-night-city-palette'), 'hazard', 'the default palette should be Night City Hazard');
+assert.equal(document.body.attrs.get('data-night-city-glitch'), 'horizontal', 'the horizontal glitch should be enabled by default');
 assert.equal(document.body.style.getPropertyValue('--nc-yellow'), '#f3e600');
 assert.equal(document.body.style.getPropertyValue('--nc-cyan'), '#2de2e6');
 assert.equal(first.overrides.size, 0, 'the default palette should not add a token override layer');
@@ -191,8 +192,10 @@ assert.ok(injectedStyle.textContent.includes('data:font/woff2;base64,'), 'quote 
 assert.ok(injectedStyle.textContent.includes('data-content-phase="active"') && injectedStyle.textContent.includes('.nc-sidebar-quote'), 'the compact quote should appear only in an active conversation');
 assert.ok(injectedStyle.textContent.includes('.nc-sidebar-quote__translation'), 'the compact quote should style its English translation');
 assert.ok(!injectedStyle.textContent.includes('nc-hero-quote__source'), 'the hero should no longer style an attribution line');
-assert.ok(injectedStyle.textContent.includes('font: 400 clamp(25px, 4.2vw, 38px)/1.25 var(--nc-cyber-cn)'), 'the breach title should use the embedded Chinese display face');
-assert.ok(injectedStyle.textContent.includes('font: 400 clamp(44px, 7vw, 70px)/1.1 var(--nc-cyber-cn)'), 'the success title should use the embedded Chinese display face');
+assert.ok(injectedStyle.textContent.includes('width: min(780px, 92vw)'), 'the boot panel should use the larger desktop footprint');
+assert.ok(injectedStyle.textContent.includes('min-height: min(530px, 74vh);') && !injectedStyle.textContent.includes('.nc-boot__panel--success {'), 'both boot phases should share one panel footprint instead of only the success phase being taller');
+assert.ok(injectedStyle.textContent.includes('font: 400 clamp(32px, 5vw, 48px)/1.25 var(--nc-cyber-cn)'), 'the enlarged breach title should use the embedded Chinese display face');
+assert.ok(injectedStyle.textContent.includes('font: 400 clamp(54px, 8.8vw, 88px)/1.1 var(--nc-cyber-cn)'), 'the enlarged success title should use the embedded Chinese display face');
 assert.ok(injectedStyle.textContent.includes('body[data-night-city-theme] [data-composer-card]'), 'the composer card styling should be theme-scoped');
 assert.ok(injectedStyle.textContent.includes('UPLINK // INPUT') && injectedStyle.textContent.includes('button[aria-busy]:not([aria-haspopup])'), 'the composer HUD should label the uplink and style only the primary send control, not the model selector');
 for (const phase of ['running', 'clearance', 'complete', 'error']) {
@@ -336,12 +339,24 @@ assert.equal(factionRegistration.options.order, 100, 'the faction badge should f
 const settingsElement = getSettingsRow(first);
 const settingsProps = settingsElement.props;
 assert.equal(settingsProps.getPalette(), 'hazard', 'the settings row should read the default palette');
+assert.equal(settingsProps.getGlitchInterval(), 20, 'the default glitch interval should be twenty seconds');
 const settingsUi = settingsElement.type(settingsProps);
 const radioGroup = findNodes(settingsUi, (node) => node.props && node.props.role === 'radiogroup')[0];
 assert.ok(radioGroup, 'the active theme should render a color preset radiogroup');
-const paletteRadios = findNodes(settingsUi, (node) => node.type === 'input' && node.props.type === 'radio');
+const paletteRadios = findNodes(settingsUi, (node) => node.type === 'input' && node.props.type === 'radio' && node.props.name === 'night-city-palette');
 assert.deepEqual(paletteRadios.map((node) => node.props.value), ['hazard', 'streetkid', 'trauma', 'arasaka', 'militech', 'kangtao', 'corpo', 'nomad', 'afterlife', 'lizzies', 'netwatch', 'ncpd'], 'the picker should list all twelve palette presets');
 assert.deepEqual(paletteRadios.map((node) => node.props.checked), [true, false, false, false, false, false, false, false, false, false, false, false], 'the current palette should be selected');
+assert.equal(findNodes(settingsUi, (node) => node.type === 'input' && node.props.name === 'night-city-glitch-style').length, 0, 'the settings should not offer a tear-direction picker when horizontal is the only mode');
+const glitchIntervalInput = findNodes(settingsUi, (node) => node.type === 'input' && node.props.type === 'number')[0];
+assert.ok(glitchIntervalInput, 'the glitch interval should be editable');
+assert.equal(glitchIntervalInput.props.value, '20');
+assert.equal(glitchIntervalInput.props.min, 0);
+assert.equal(glitchIntervalInput.props.max, 300);
+assert.ok(injectedStyle.textContent.includes('@keyframes nc-glitch-tear') && injectedStyle.textContent.includes('@keyframes nc-glitch-root-h') && !injectedStyle.textContent.includes('@keyframes nc-glitch-root-d'), 'only the horizontal full-window tear animation should remain');
+assert.ok(injectedStyle.textContent.includes('steps(1, end)'), 'the tear should hold each keyframe and snap to the next instead of gliding');
+assert.ok(!injectedStyle.textContent.includes('data-night-city-glitch="diagonal"') && !injectedStyle.textContent.includes('nc-glitch-warp-d'), 'diagonal tear styles and filters should be removed');
+assert.ok(injectedStyle.textContent.includes('z-index: 2147482000') && injectedStyle.textContent.includes('pointer-events: none'), 'the glitch overlay should sit over the whole window without intercepting input');
+assert.ok(injectedStyle.textContent.includes('body[data-night-city-theme] #root { animation: none !important; filter: none !important; }') && injectedStyle.textContent.includes('.nc-glitch { display: none !important; }'), 'the glitch motion should be disabled for reduced-motion users');
 assert.ok(injectedStyle.textContent.includes('.nc-palette-option:has(input:checked)') && injectedStyle.textContent.includes('--nc-yellow-rgb'), 'palette controls and tinted accents should be styled');
 assert.ok(injectedStyle.textContent.includes('rgba(var(--nc-yellow-rgb)') && injectedStyle.textContent.includes('rgba(var(--nc-cyan-rgb)'), 'tinted accent layers should use palette channels');
 assert.ok(!/rgba\(243, 230, 0,/.test(injectedStyle.textContent) && !/rgba\(45, 226, 230,/.test(injectedStyle.textContent), 'no hard-coded yellow/cyan rgba layers should remain in the stylesheet');
@@ -639,6 +654,19 @@ assert.equal(first.activeTokens['--dsw-alias-bg-base'], '#060A12', 'returning to
 assert.equal(document.body.style.getPropertyValue('--nc-running'), '#f3e600', 'hazard running color should fall back to its industrial yellow');
 changePalette('trauma');
 
+settingsProps.onGlitchIntervalChange(35);
+assert.equal(storage.get('dsh.night-city-theme.glitch-interval'), '35');
+assert.equal(settingsProps.getGlitchInterval(), 35, 'the interval setter should update the live interval');
+settingsProps.onGlitchIntervalChange(3);
+assert.equal(settingsProps.getGlitchInterval(), 35, 'intervals below five seconds other than zero should be rejected');
+settingsProps.onGlitchPreview();
+assert.equal(document.body.attrs.get('data-night-city-glitch-pulse'), '1', 'the preview button should start one immediate glitch burst');
+settingsProps.onGlitchIntervalChange(0);
+assert.equal(storage.get('dsh.night-city-theme.glitch-interval'), '0');
+assert.equal(document.body.attrs.has('data-night-city-glitch'), false, 'zero should turn the glitch overlay off');
+settingsProps.onGlitchIntervalChange(20);
+assert.equal(document.body.attrs.get('data-night-city-glitch'), 'horizontal', 'restoring the interval should bring back the horizontal overlay');
+
 first.setHostPreference('dark');
 assert.equal(first.activeId, 'night-city-trauma', 'a host preference echo must not knock out the bright custom theme');
 assert.equal(first.activeColorScheme, 'light');
@@ -649,6 +677,8 @@ assert.equal(first.activeId, 'dark', 'turning the switch off should restore the 
 assert.equal(storage.get('dsh.night-city-theme.enabled'), '0');
 assert.equal(document.body.attrs.has('data-night-city-theme'), false);
 assert.equal(document.body.attrs.has('data-night-city-palette'), false, 'turning the theme off should remove the palette marker');
+assert.equal(document.body.attrs.has('data-night-city-glitch'), false, 'turning the theme off should remove the glitch marker');
+assert.equal(document.body.attrs.has('data-night-city-glitch-pulse'), false, 'turning the theme off should cancel any active glitch burst');
 assert.equal(first.overrides.size, 0, 'turning the theme off should remove the palette token override');
 assert.equal(document.body.style.getPropertyValue('--nc-yellow'), '', 'turning the theme off should remove the inline palette variables');
 assert.equal(document.body.style.getPropertyValue('--nc-running'), '', 'turning the theme off should remove the running color variable');
@@ -661,18 +691,22 @@ assert.equal(first.activeColorScheme, 'light');
 assert.equal(storage.get('dsh.night-city-theme.enabled'), '1');
 assert.equal(document.body.attrs.has('data-night-city-theme'), true);
 assert.equal(document.body.attrs.get('data-night-city-palette'), 'trauma', 're-enabling should restore the saved palette');
+assert.equal(document.body.attrs.get('data-night-city-glitch'), 'horizontal', 're-enabling should restore the glitch configuration');
 assert.equal(first.overrides.size, 0, 'the bright theme should not need a dark-theme override layer');
 assert.equal(document.body.style.getPropertyValue('--nc-yellow'), '#006e56');
 first.cleanup();
 assert.equal(first.activeId, 'dark', 'disposing the plugin should restore the host preference');
 assert.equal(first.overrides.size, 0, 'disposal should remove the palette token layer');
 assert.equal(document.body.attrs.has('data-night-city-palette'), false, 'disposal should remove the palette marker');
+assert.equal(document.body.attrs.has('data-night-city-glitch'), false, 'disposal should remove the glitch marker');
+assert.equal(document.body.attrs.has('data-night-city-glitch-pulse'), false, 'disposal should cancel any active glitch burst');
 assert.equal(document.body.style.getPropertyValue('--nc-yellow'), '', 'disposal should remove palette variables');
 
 storage.set('dsh.night-city-theme.enabled', '0');
 const second = createHarness('light');
 assert.equal(second.activeId, 'light', 'a stored off switch should leave the built-in theme active');
 assert.equal(second.overrides.size, 0, 'the saved palette must not override the built-in theme while disabled');
+assert.equal(document.body.attrs.has('data-night-city-glitch'), false, 'disabled reloads should not enable the glitch overlay');
 second.cleanup();
 
 storage.set('dsh.night-city-theme.enabled', '1');
