@@ -197,6 +197,7 @@ assert.ok(injectedStyle.textContent.includes('min-height: min(530px, 74vh);') &&
 assert.ok(injectedStyle.textContent.includes('font: 400 clamp(32px, 5vw, 48px)/1.25 var(--nc-cyber-cn)'), 'the enlarged breach title should use the embedded Chinese display face');
 assert.ok(injectedStyle.textContent.includes('font: 400 clamp(54px, 8.8vw, 88px)/1.1 var(--nc-cyber-cn)'), 'the enlarged success title should use the embedded Chinese display face');
 assert.ok(injectedStyle.textContent.includes('body[data-night-city-theme] [data-composer-card]'), 'the composer card styling should be theme-scoped');
+assert.ok(injectedStyle.textContent.includes('body[data-night-city-theme] [data-composer-dock]:has(.nc-statusband)') && injectedStyle.textContent.includes('--dsh-composer-card-max-width: inherit;') && injectedStyle.textContent.includes('--dsh-chat-content-width: inherit;'), 'the status dock should restore the composer width variables that DSH 0.4 resets before sizing the row');
 assert.ok(injectedStyle.textContent.includes('UPLINK // INPUT') && injectedStyle.textContent.includes('button[aria-busy]:not([aria-haspopup])'), 'the composer HUD should label the uplink and style only the primary send control, not the model selector');
 for (const phase of ['running', 'clearance', 'complete', 'error']) {
   assert.ok(injectedStyle.textContent.includes(`[data-composer-seat]:has(.nc-statusband[data-phase="${phase}"]) [data-composer-card]`), `the composer border should follow the ${phase} status color`);

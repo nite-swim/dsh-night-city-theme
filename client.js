@@ -2697,6 +2697,8 @@ body[data-night-city-theme][data-night-city-palette="trauma"] .nc-glitch__tear {
    The shared dock is widened to the composer card so the left status accent and
    the rightmost context meter line up with the composer's two edges. */
 body[data-night-city-theme] [data-composer-dock]:has(.nc-statusband) {
+  --dsh-chat-content-width: inherit;
+  --dsh-composer-card-max-width: inherit;
   width: min(100%, var(--dsh-composer-card-max-width, 760px));
   justify-content: space-between;
 }
