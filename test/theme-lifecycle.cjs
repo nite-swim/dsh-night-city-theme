@@ -189,6 +189,24 @@ assert.ok(injectedStyle.textContent.includes('body[data-night-city-theme] [data-
 assert.ok(injectedStyle.textContent.includes('body[data-night-city-theme] [data-chat-flow-kind="assistant-step"]'), 'assistant markdown styling should be theme-scoped');
 assert.ok(injectedStyle.textContent.includes('font-family: "NC Orbitron"') && injectedStyle.textContent.includes('font-family: "NC Maoken Glitch"'), 'both embedded quote faces should be declared');
 assert.ok(injectedStyle.textContent.includes('data:font/woff2;base64,'), 'quote fonts should be embedded without a network request');
+const embeddedFaces = [...injectedStyle.textContent.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((match) => match[1]);
+const rajdhaniFaces = embeddedFaces.filter((block) => block.includes('font-family: "NC Rajdhani"'));
+assert.equal(rajdhaniFaces.length, 4, 'Rajdhani should declare its four UI weights');
+for (const weight of ['400', '500', '600', '700']) {
+  const block = rajdhaniFaces.find((face) => face.includes(`font-weight: ${weight};`));
+  assert.ok(block, `Rajdhani weight ${weight} should be embedded`);
+  const data = block.match(/src: url\(data:font\/woff2;base64,([^)]+)\) format\("woff2"\);/);
+  assert.ok(data, `Rajdhani weight ${weight} should carry inline WOFF2 data`);
+  assert.equal(Buffer.from(data[1], 'base64').subarray(0, 4).toString('ascii'), 'wOF2', `Rajdhani weight ${weight} should be a valid WOFF2 payload`);
+}
+const jetBrainsFace = embeddedFaces.find((block) => block.includes('font-family: "NC JetBrains Mono"'));
+assert.ok(jetBrainsFace && jetBrainsFace.includes('font-weight: 100 900;'), 'JetBrains Mono should declare a variable weight range');
+const jetBrainsData = jetBrainsFace.match(/src: url\(data:font\/woff2;base64,([^)]+)\) format\("woff2"\);/);
+assert.ok(jetBrainsData, 'JetBrains Mono should carry inline WOFF2 data');
+assert.equal(Buffer.from(jetBrainsData[1], 'base64').subarray(0, 4).toString('ascii'), 'wOF2', 'JetBrains Mono should be a valid WOFF2 payload');
+assert.ok(injectedStyle.textContent.includes('--dsh-font-family-text-default: "NC Rajdhani", "Noto Sans SC", "Microsoft YaHei UI"'), 'body text should use Rajdhani with Noto Sans SC as the Chinese fallback');
+assert.ok(injectedStyle.textContent.includes('--nc-display: "NC Rajdhani", "Noto Sans SC", "Microsoft YaHei UI"'), 'display headings should share the Rajdhani stack');
+assert.ok(injectedStyle.textContent.includes('--dsh-font-family-code-default: "NC JetBrains Mono", "JetBrains Mono", "Sarasa Mono SC", "Cascadia Mono", "Consolas", "Noto Sans SC"'), 'code should use JetBrains Mono with Sarasa Mono SC or Noto Sans SC for Chinese');
 assert.ok(injectedStyle.textContent.includes('data-content-phase="active"') && injectedStyle.textContent.includes('.nc-sidebar-quote'), 'the compact quote should appear only in an active conversation');
 assert.ok(injectedStyle.textContent.includes('.nc-sidebar-quote__translation'), 'the compact quote should style its English translation');
 assert.ok(!injectedStyle.textContent.includes('nc-hero-quote__source'), 'the hero should no longer style an attribution line');
