@@ -106,11 +106,38 @@ function createHarness(initialPreference) {
       };
     },
   };
+  const shortcutEdits = [];
+  const shortcutRecordingCalls = [];
+  const shortcutConfig = { revision: 'shortcut-revision-1', status: 'ready' };
+  const shortcutCatalog = [{
+    id: 'night-city-theme.cycle-palette',
+    label: 'night-city-theme:palette.shortcut.cycle',
+    aliases: ['night city', 'theme', 'palette'],
+    keys: ['Ctrl', '+', 'Alt', '+', 'T'],
+    aria: 'Control+Alt+T',
+    binding: { code: 'KeyT', modifiers: ['control', 'alt'] },
+    modified: false,
+    conflicts: [],
+    issue: null,
+  }];
   const shortcuts = {
+    catalog: { getSnapshot: () => shortcutCatalog, subscribe: () => () => {} },
+    config: { getSnapshot: () => shortcutConfig },
     register(command) {
       const entry = { command, disposed: false };
       shortcutCommands.push(entry);
       return () => { entry.disposed = true; };
+    },
+    describeBinding(binding) {
+      return { binding, keys: ['Ctrl', '+', 'Alt', '+', 'T'], issue: null, conflicts: [] };
+    },
+    edit(edit, revision) {
+      shortcutEdits.push({ edit, revision });
+      return Promise.resolve({ status: 'saved', snapshot: shortcutConfig });
+    },
+    recording(active) {
+      shortcutRecordingCalls.push(active);
+      return Promise.resolve();
     },
   };
   const ctx = {
@@ -143,6 +170,8 @@ function createHarness(initialPreference) {
     get overrides() { return overrides; },
     get activeTokens() { return theme.getTheme().active.tokens; },
     shortcutCommands,
+    shortcutEdits,
+    shortcutRecordingCalls,
     registrations,
     cleanup() { for (const fn of cleanups.reverse()) fn(); },
     emit,
@@ -795,6 +824,27 @@ for (const expected of cycleOrder) {
   assertFactionQuote(shortcutHarness, expected);
 }
 assert.equal(storage.get('dsh.night-city-theme.palette'), 'hazard', 'the shortcut should persist the cycled palette');
+const shortcutSettingsProps = getSettingsRow(shortcutHarness).props;
+assert.equal(typeof shortcutSettingsProps.getShortcut, 'function', 'theme settings should read the DSH shortcut catalog');
+assert.equal(typeof shortcutSettingsProps.subscribeShortcuts, 'function', 'theme settings should follow shortcut catalog updates');
+assert.equal(typeof shortcutSettingsProps.describeShortcutBinding, 'function', 'theme settings should validate recorded combinations through DSH');
+assert.equal(typeof shortcutSettingsProps.editShortcut, 'function', 'theme settings should save shortcut edits through DSH');
+assert.equal(typeof shortcutSettingsProps.setShortcutRecording, 'function', 'theme settings should enter DSH native recording mode');
+const shortcutState = shortcutSettingsProps.getShortcut();
+assert.equal(shortcutState.available, true, 'the inline shortcut editor should see the registered palette command');
+assert.equal(shortcutState.id, 'night-city-theme.cycle-palette');
+assert.equal(shortcutState.status, 'ready');
+assert.equal(shortcutState.revision, 'shortcut-revision-1');
+assert.equal(shortcutState.keys.join(' '), 'Ctrl + Alt + T');
+assert.equal(JSON.stringify(shortcutState.binding), JSON.stringify({ code: 'KeyT', modifiers: ['control', 'alt'] }));
+const unsubscribeShortcut = shortcutSettingsProps.subscribeShortcuts(() => {});
+assert.equal(typeof unsubscribeShortcut, 'function', 'setting the shortcut subscription should return a disposer');
+shortcutSettingsProps.setShortcutRecording(true);
+assert.equal(JSON.stringify(shortcutHarness.shortcutRecordingCalls), JSON.stringify([true]), 'opening the shortcut editor should enter native recording mode');
+shortcutSettingsProps.editShortcut({ type: 'reset', id: 'night-city-theme.cycle-palette' }, shortcutState.revision);
+assert.equal(shortcutHarness.shortcutEdits.length, 1, 'clearing or resetting the shortcut should go through DSH edit()');
+assert.equal(JSON.stringify(shortcutHarness.shortcutEdits[0].edit), JSON.stringify({ type: 'reset', id: 'night-city-theme.cycle-palette' }));
+assert.equal(shortcutHarness.shortcutEdits[0].revision, 'shortcut-revision-1', 'shortcut edits should carry the reviewed revision');
 const shortcutOff = getSettingsRow(shortcutHarness).props.onToggle;
 shortcutOff(false);
 assert.equal(shortcut.resolve({ source: 'keyboard', region: 'page', modal: null, target: null }).status, 'pass', 'the shortcut should yield while the theme is off');

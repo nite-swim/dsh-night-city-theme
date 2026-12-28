@@ -21,6 +21,7 @@ window.__ModuleLoader__.load({
     const DEFAULT_PALETTE = 'hazard';
     const BUILT_IN_PREFERENCES = ['light', 'dark', 'system'];
     const PALETTE_ORDER = ['hazard', 'streetkid', 'trauma', 'arasaka', 'militech', 'kangtao', 'corpo', 'nomad', 'afterlife', 'lizzies', 'netwatch', 'ncpd'];
+    const PALETTE_SHORTCUT_ID = 'night-city-theme.cycle-palette';
     const PALETTES = {
   "hazard": {
     "id": "hazard",
@@ -1551,6 +1552,24 @@ window.__ModuleLoader__.load({
         'glitch.jitterHint': 'On: trigger within ±15% of the interval; off: strict interval.',
         'glitch.preview': 'Preview once',
         'palette.shortcut.cycle': 'Night City theme: switch to the next color preset',
+        'shortcut.title': 'Palette shortcut',
+        'shortcut.change': 'Change',
+        'shortcut.cancel': 'Cancel',
+        'shortcut.clear': 'Clear',
+        'shortcut.reset': 'Reset',
+        'shortcut.recording': 'Press the new shortcut…',
+        'shortcut.unset': 'Not set',
+        'shortcut.hint': 'Use Change, then press a new combination. Esc cancels.',
+        'shortcut.saved': 'Shortcut updated',
+        'shortcut.cleared': 'Shortcut cleared',
+        'shortcut.resetDone': 'Shortcut reset to default',
+        'shortcut.unsupported': 'That combination is not available on this platform.',
+        'shortcut.conflict': 'That combination is already used by another command.',
+        'shortcut.stale': 'Shortcut settings changed. Please try again.',
+        'shortcut.notReady': 'Shortcut settings are not ready yet.',
+        'shortcut.unreadable': 'Shortcut settings cannot be read right now.',
+        'shortcut.saveFailed': 'Could not save the shortcut. Please try again.',
+        'shortcut.nativeFailed': 'Could not start shortcut recording.',
         'palette.hazard': 'Night City · Hazard',
         'palette.streetkid': 'Streetkid · Street Graffiti',
         'palette.trauma': 'Trauma Team · Platinum Rescue',
@@ -1602,6 +1621,24 @@ window.__ModuleLoader__.load({
         'glitch.jitterHint': '开：间隔在 ±15% 内随机；关：严格按设定秒数触发。',
         'glitch.preview': '试一次',
         'palette.shortcut.cycle': '夜之城主题：切换到下一套配色',
+        'shortcut.title': '配色快捷键',
+        'shortcut.change': '修改',
+        'shortcut.cancel': '取消',
+        'shortcut.clear': '清除',
+        'shortcut.reset': '恢复默认',
+        'shortcut.recording': '请按下新的快捷键…',
+        'shortcut.unset': '未设置',
+        'shortcut.hint': '点击“修改”后按下新的组合键；Esc 取消。',
+        'shortcut.saved': '快捷键已更新',
+        'shortcut.cleared': '快捷键已清除',
+        'shortcut.resetDone': '已恢复默认快捷键',
+        'shortcut.unsupported': '该组合键在当前平台不可用（可能是保留键或浏览器限制）。',
+        'shortcut.conflict': '该组合键已被其他命令占用。',
+        'shortcut.stale': '快捷键配置已变化，请重试。',
+        'shortcut.notReady': '快捷键服务尚未就绪，请稍后再试。',
+        'shortcut.unreadable': '暂时无法读取快捷键配置。',
+        'shortcut.saveFailed': '快捷键保存失败，请重试。',
+        'shortcut.nativeFailed': '无法进入快捷键录制模式。',
         'palette.hazard': '夜之城 · 警戒信号',
         'palette.streetkid': '街头小子 · 街区涂鸦',
         'palette.trauma': '创伤小组 · 白金急救',
@@ -2688,6 +2725,81 @@ body[data-night-city-theme][data-night-city-palette="trauma"] .nc-glitch__tear {
 }
 .nc-glitch-jitter:has(input:focus-visible) { outline: 2px solid var(--nc-cyan); outline-offset: 2px; }
 .nc-glitch-picker__hint {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 16px;
+}
+/* Palette-shortcut picker, using DSH's public shortcut catalog and edit API. */
+.nc-shortcut-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+}
+.nc-shortcut-picker__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.nc-shortcut-picker__label {
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+}
+.nc-shortcut-keys {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 2px;
+  background: rgba(5, 12, 20, 0.34);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nc-shortcut-keys--unset { color: var(--dsw-alias-label-secondary); }
+.nc-shortcut-picker__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.nc-shortcut-action {
+  appearance: none;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  cursor: pointer;
+}
+.nc-shortcut-action:hover:not(:disabled),
+.nc-shortcut-action:focus-visible {
+  border-color: var(--dsw-alias-border-l4);
+  color: var(--dsw-alias-label-primary);
+  outline: none;
+}
+.nc-shortcut-action:focus-visible { outline: 2px solid var(--nc-cyan); outline-offset: 1px; }
+.nc-shortcut-action:disabled { opacity: 0.42; cursor: default; }
+.nc-shortcut-action--recording {
+  border-color: var(--nc-yellow);
+  color: #fff15a;
+  background: rgba(var(--nc-yellow-rgb), 0.08);
+}
+.nc-shortcut-picker__hint {
   color: var(--dsw-alias-label-secondary);
   font-size: 11px;
   line-height: 16px;
@@ -4313,6 +4425,12 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
       const [paletteId, setPaletteId] = useState(() => props.getPalette());
       const [glitchIntervalText, setGlitchIntervalText] = useState(() => String(props.getGlitchInterval()));
       const [glitchJitter, setGlitchJitter] = useState(() => props.getGlitchJitter());
+      const [shortcut, setShortcut] = useState(() => (typeof props.getShortcut === 'function' ? props.getShortcut() : { available: false }));
+      const [shortcutMode, setShortcutMode] = useState('idle');
+      const [shortcutMessage, setShortcutMessage] = useState('');
+      const mountedRef = useRef(true);
+      const recordingOnRef = useRef(false);
+      const shortcutPickerRef = useRef(null);
       const labelId = 'night-city-settings-label';
       const descriptionId = 'night-city-settings-description';
       const paletteLabelId = 'night-city-palette-label';
@@ -4320,6 +4438,7 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
       const glitchIntervalId = 'night-city-glitch-interval';
       const glitchHintId = 'night-city-glitch-hint';
       const glitchJitterId = 'night-city-glitch-jitter';
+      const shortcutLabelId = 'night-city-shortcut-label';
       const selectPalette = (next) => {
         setPaletteId(next);
         props.onPaletteChange(next);
@@ -4337,6 +4456,204 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
         setGlitchJitter(next);
         props.onGlitchJitterChange(next);
       };
+      const readShortcut = () => (typeof props.getShortcut === 'function' ? props.getShortcut() : { available: false });
+      const finishShortcutCapture = (message) => {
+        if (recordingOnRef.current && typeof props.setShortcutRecording === 'function') {
+          recordingOnRef.current = false;
+          try {
+            const stopped = props.setShortcutRecording(false);
+            if (stopped && typeof stopped.catch === 'function') stopped.catch(() => {});
+          } catch (_) {
+            /* The window may already be closing. */
+          }
+        }
+        if (!mountedRef.current) return;
+        setShortcutMode('idle');
+        if (message !== undefined) setShortcutMessage(message);
+        setShortcut(readShortcut());
+      };
+      const shortcutFailureKey = (result) => {
+        const status = result && result.status;
+        if (status === 'stale') return 'shortcut.stale';
+        if (status === 'conflict') return 'shortcut.conflict';
+        if (status === 'not-ready') return 'shortcut.notReady';
+        if (status === 'unreadable') return 'shortcut.unreadable';
+        return 'shortcut.saveFailed';
+      };
+      const beginShortcutRecording = () => {
+        if (shortcutMode !== 'idle') return;
+        const current = readShortcut();
+        if (!current || !current.available) {
+          setShortcutMessage(t('shortcut.notReady'));
+          return;
+        }
+        if (current.status !== 'ready') {
+          setShortcutMessage(t(current.status === 'unreadable' ? 'shortcut.unreadable' : 'shortcut.notReady'));
+          return;
+        }
+        if (typeof props.setShortcutRecording !== 'function' || typeof props.describeShortcutBinding !== 'function' || typeof props.editShortcut !== 'function') {
+          setShortcutMessage(t('shortcut.notReady'));
+          return;
+        }
+        setShortcutMessage('');
+        setShortcutMode('arming');
+        let active;
+        try {
+          active = props.setShortcutRecording(true);
+        } catch (_) {
+          setShortcutMode('idle');
+          setShortcutMessage(t('shortcut.nativeFailed'));
+          return;
+        }
+        Promise.resolve(active).then(() => {
+          if (!mountedRef.current) {
+            try {
+              const stopped = props.setShortcutRecording(false);
+              if (stopped && typeof stopped.catch === 'function') stopped.catch(() => {});
+            } catch (_) {
+              /* The window may already be closing. */
+            }
+            return;
+          }
+          recordingOnRef.current = true;
+          setShortcutMode('recording');
+        }).catch(() => {
+          if (!mountedRef.current) return;
+          setShortcutMode('idle');
+          setShortcutMessage(t('shortcut.nativeFailed'));
+        });
+      };
+      const cancelShortcutRecording = () => {
+        if (shortcutMode === 'recording') finishShortcutCapture();
+      };
+      const saveShortcutOperation = (edit, successKey) => {
+        if (shortcutMode !== 'idle') return;
+        const current = readShortcut();
+        if (!current || !current.available) {
+          setShortcutMessage(t('shortcut.notReady'));
+          return;
+        }
+        if (current.status !== 'ready') {
+          setShortcutMessage(t(current.status === 'unreadable' ? 'shortcut.unreadable' : 'shortcut.notReady'));
+          return;
+        }
+        if (typeof props.editShortcut !== 'function') {
+          setShortcutMessage(t('shortcut.notReady'));
+          return;
+        }
+        setShortcutMessage('');
+        setShortcutMode('saving');
+        Promise.resolve(props.editShortcut(edit, current.revision)).then((result) => {
+          if (!mountedRef.current) return;
+          setShortcutMode('idle');
+          setShortcut(readShortcut());
+          if (result && result.status === 'saved') setShortcutMessage(t(successKey));
+          else setShortcutMessage(t(shortcutFailureKey(result)));
+        }).catch(() => {
+          if (!mountedRef.current) return;
+          setShortcutMode('idle');
+          setShortcut(readShortcut());
+          setShortcutMessage(t('shortcut.saveFailed'));
+        });
+      };
+      const clearShortcut = () => {
+        saveShortcutOperation({ type: 'set', id: PALETTE_SHORTCUT_ID, binding: null }, 'shortcut.cleared');
+      };
+      const resetShortcut = () => {
+        saveShortcutOperation({ type: 'reset', id: PALETTE_SHORTCUT_ID }, 'shortcut.resetDone');
+      };
+      useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+          mountedRef.current = false;
+          if (recordingOnRef.current && typeof props.setShortcutRecording === 'function') {
+            recordingOnRef.current = false;
+            try {
+              const stopped = props.setShortcutRecording(false);
+              if (stopped && typeof stopped.catch === 'function') stopped.catch(() => {});
+            } catch (_) {
+              /* The window may already be closing. */
+            }
+          }
+        };
+      }, []);
+      useEffect(() => {
+        if (typeof props.subscribeShortcuts !== 'function') return undefined;
+        return props.subscribeShortcuts(() => {
+          if (mountedRef.current) setShortcut(readShortcut());
+        });
+      }, []);
+      useEffect(() => {
+        if (shortcutMode !== 'recording') return undefined;
+        const onKeyDown = (event) => {
+          if (event.isComposing) return;
+          if (typeof event.getModifierState === 'function' && event.getModifierState('AltGraph')) return;
+          if (event.key === 'Escape' && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
+            event.preventDefault();
+            event.stopPropagation();
+            finishShortcutCapture();
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.repeat) return;
+          if (!event.code || /^(Control|Alt|Shift|Meta)(Left|Right)$/u.test(event.code)) return;
+          if (event.key === 'Dead') return;
+          const modifiers = [];
+          if (event.ctrlKey) modifiers.push('control');
+          if (event.altKey) modifiers.push('alt');
+          if (event.shiftKey) modifiers.push('shift');
+          if (event.metaKey) modifiers.push('meta');
+          const binding = { code: event.code, modifiers };
+          let described;
+          try {
+            described = props.describeShortcutBinding(binding);
+          } catch (_) {
+            setShortcutMessage(t('shortcut.unsupported'));
+            return;
+          }
+          if (!described || described.issue !== null) {
+            setShortcutMessage(t('shortcut.unsupported'));
+            return;
+          }
+          const conflicts = (described.conflicts || []).filter((id) => id !== PALETTE_SHORTCUT_ID);
+          if (conflicts.length > 0) {
+            setShortcutMessage(t('shortcut.conflict'));
+            return;
+          }
+          const current = readShortcut();
+          if (!current || !current.available) {
+            finishShortcutCapture(t('shortcut.notReady'));
+            return;
+          }
+          if (current.status !== 'ready') {
+            finishShortcutCapture(t(current.status === 'unreadable' ? 'shortcut.unreadable' : 'shortcut.notReady'));
+            return;
+          }
+          setShortcutMode('saving');
+          Promise.resolve(props.editShortcut({ type: 'set', id: PALETTE_SHORTCUT_ID, binding }, current.revision)).then((result) => {
+            if (!mountedRef.current) return;
+            finishShortcutCapture(result && result.status === 'saved' ? t('shortcut.saved') : t(shortcutFailureKey(result)));
+          }).catch(() => {
+            if (!mountedRef.current) return;
+            finishShortcutCapture(t('shortcut.saveFailed'));
+          });
+        };
+        const onBlur = () => { finishShortcutCapture(); };
+        const onPointerDown = (event) => {
+          const root = shortcutPickerRef.current;
+          if (root && event.target && typeof root.contains === 'function' && root.contains(event.target)) return;
+          finishShortcutCapture();
+        };
+        document.addEventListener('keydown', onKeyDown, true);
+        document.addEventListener('pointerdown', onPointerDown, true);
+        window.addEventListener('blur', onBlur);
+        return () => {
+          document.removeEventListener('keydown', onKeyDown, true);
+          document.removeEventListener('pointerdown', onPointerDown, true);
+          window.removeEventListener('blur', onBlur);
+        };
+      }, [shortcutMode]);
       return h('div', { className: 'nc-settings' },
         h('div', { className: 'nc-settings__copy' },
           h('div', { className: 'nc-settings__title' },
@@ -4408,7 +4725,45 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
                 }),
                 h('span', null, t('glitch.jitter'))),
               h('div', { id: glitchHintId, className: 'nc-glitch-picker__hint' }, t('glitch.intervalHint')),
-              h('div', { className: 'nc-glitch-picker__hint' }, t('glitch.jitterHint')))) : null),
+              h('div', { className: 'nc-glitch-picker__hint' }, t('glitch.jitterHint')))) : null,
+        active && shortcut && shortcut.available ? h('div', {
+          ref: shortcutPickerRef,
+          className: 'nc-shortcut-picker',
+          role: 'group',
+          'aria-labelledby': shortcutLabelId,
+        },
+        h('div', { className: 'nc-shortcut-picker__head' },
+          h('div', { id: shortcutLabelId, className: 'nc-shortcut-picker__label' }, t('shortcut.title')),
+          h('span', {
+            className: 'nc-shortcut-keys' + (shortcut.keys && shortcut.keys.length > 0 ? '' : ' nc-shortcut-keys--unset'),
+            'aria-live': 'polite',
+          }, shortcut.keys && shortcut.keys.length > 0 ? shortcut.keys.join(' ') : t('shortcut.unset'))),
+        h('div', { className: 'nc-shortcut-picker__actions' },
+          shortcutMode === 'recording'
+            ? h(React.Fragment, null,
+              h('button', { type: 'button', className: 'nc-shortcut-action nc-shortcut-action--recording', disabled: true }, t('shortcut.recording')),
+              h('button', { type: 'button', className: 'nc-shortcut-action', onClick: cancelShortcutRecording }, t('shortcut.cancel')))
+            : h(React.Fragment, null,
+              h('button', {
+                type: 'button',
+                className: 'nc-shortcut-action',
+                disabled: shortcutMode !== 'idle' || shortcut.status !== 'ready' || typeof props.setShortcutRecording !== 'function',
+                onClick: beginShortcutRecording,
+              }, shortcutMode === 'arming' ? t('shortcut.recording') : t('shortcut.change')),
+              h('button', {
+                type: 'button',
+                className: 'nc-shortcut-action',
+                disabled: shortcutMode !== 'idle' || shortcut.status !== 'ready' || shortcut.binding === null,
+                onClick: clearShortcut,
+              }, t('shortcut.clear')),
+              h('button', {
+                type: 'button',
+                className: 'nc-shortcut-action',
+                disabled: shortcutMode !== 'idle' || shortcut.status !== 'ready' || !shortcut.modified,
+                onClick: resetShortcut,
+              }, t('shortcut.reset')))),
+        h('div', { className: 'nc-shortcut-picker__hint', role: 'status', 'aria-live': 'polite' },
+          shortcutMessage || (shortcut.status === 'ready' ? t('shortcut.hint') : t(shortcut.status === 'unreadable' ? 'shortcut.unreadable' : 'shortcut.notReady')))) : null),
         h('button', {
           type: 'button',
           role: 'switch',
@@ -4444,6 +4799,7 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
         let enabled = readEnabled();
         let palette = readPalette();
         let disposed = false;
+        let shortcutService = null;
         let lastBasePreference = 'system';
         let disposeTheme;
         let disposeTraumaTheme;
@@ -4701,10 +5057,45 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
           scheduleGlitchPulse();
         };
 
+        const readShortcutState = () => {
+          if (!shortcutService) {
+            return {
+              available: false,
+              id: PALETTE_SHORTCUT_ID,
+              keys: [],
+              binding: null,
+              modified: false,
+              conflicts: [],
+              issue: null,
+              status: 'loading',
+              revision: null,
+            };
+          }
+          const config = shortcutService.config.getSnapshot();
+          const entry = shortcutService.catalog.getSnapshot().find((row) => row.id === PALETTE_SHORTCUT_ID);
+          return {
+            available: Boolean(entry),
+            id: PALETTE_SHORTCUT_ID,
+            keys: entry ? entry.keys : [],
+            binding: entry ? entry.binding : null,
+            modified: entry ? entry.modified : false,
+            conflicts: entry ? entry.conflicts : [],
+            issue: entry ? entry.issue : null,
+            status: config.status,
+            revision: config.revision,
+          };
+        };
+
         ctx.inject(['shortcuts'], (scope) => {
+          scope.effect(() => {
+            shortcutService = scope.shortcuts;
+            return () => {
+              if (shortcutService === scope.shortcuts) shortcutService = null;
+            };
+          });
           const tShortcut = ctx.locale.bind(NAMESPACE);
           scope.effect(() => scope.shortcuts.register({
-            id: 'night-city-theme.cycle-palette',
+            id: PALETTE_SHORTCUT_ID,
             label: () => tShortcut('palette.shortcut.cycle'),
             aliases: ['night city', 'theme', 'palette', '配色', '主题'],
             defaults: {
@@ -4808,6 +5199,18 @@ body[data-night-city-theme][data-night-city-palette="trauma"] [data-chat-flow-ki
           getGlitchJitter: () => glitchJitter,
           onGlitchJitterChange: setGlitchJitterByUser,
           onGlitchPreview: previewGlitchNow,
+          getShortcut: readShortcutState,
+          subscribeShortcuts: (listener) => (shortcutService ? shortcutService.catalog.subscribe(listener) : () => {}),
+          describeShortcutBinding: (binding) => {
+            if (!shortcutService) throw new Error('shortcuts unavailable');
+            return shortcutService.describeBinding(binding);
+          },
+          editShortcut: (edit, revision) => (shortcutService
+            ? shortcutService.edit(edit, revision)
+            : Promise.resolve({ status: 'not-ready', snapshot: null })),
+          setShortcutRecording: (active) => (shortcutService
+            ? shortcutService.recording(active)
+            : Promise.reject(new Error('shortcuts unavailable'))),
         })));
       },
     };
